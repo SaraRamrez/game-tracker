@@ -1,0 +1,55 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Game {
+  id          Int      @id @default(autoincrement())
+  gamebrainId String   @unique
+  name        String
+  year        Int?
+  genre       String?
+  platforms   String?
+  image       String?
+  description String?
+  ratingMean  Float?
+  ratingCount Int?
+  createdAt   DateTime @default(now())
+
+  users UserGame[]
+}
+
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  email     String   @unique
+  createdAt DateTime @default(now())
+
+  games UserGame[]
+}
+
+model UserGame {
+  id        Int     @id @default(autoincrement())
+  userId    Int
+  gameId    Int
+
+  favorite  Boolean @default(false)
+  rating    Int?
+  status    String?
+
+  user User @relation(fields: [userId], references: [id])
+  game Game @relation(fields: [gameId], references: [id])
+
+  @@unique([userId, gameId])
+}
