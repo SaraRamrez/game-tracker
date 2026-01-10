@@ -3,17 +3,10 @@ import cors from 'cors';
 import axios from 'axios';
 import dotenv from 'dotenv';
 import { PrismaClient } from '@prisma/client';
-// Driver de Postgres para Node.js; gestiona conexiones y pooling
-import { Pool } from 'pg';
-// Adapter oficial de Prisma para el driver pg; traduce operaciones del ORM a SQL
-import { PrismaPg } from '@prisma/adapter-pg';
+import { saveGame } from "./saveGame.js";
 
-// Crea un pool de conexiones a Postgres usando DATABASE_URL (cargado por dotenv)
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-// Envuelve el pool en el adapter para que Prisma pueda ejecutar SQL sobre pg
-const adapter = new PrismaPg(pool);
-// Inicializa Prisma Client con el adapter (requisito en Prisma v7)
-const prisma = new PrismaClient({ adapter });
+// Prisma v6 usa la URL del datasource en el schema para conectar
+const prisma = new PrismaClient();
 
 // Cargar las variables de entorno del archivo .env
 dotenv.config();
@@ -28,7 +21,7 @@ app.use(cors());
 app.use(express.json());
 
 // Endpoint GET para traer los juegos guardados en la base de datos
-app.get("/api/db/games", async (req, res) => {
+app.get("/api/games", async (req, res) => {
     try {
         const games = await prisma.game.findMany()
         res.json(games)
@@ -36,6 +29,21 @@ app.get("/api/db/games", async (req, res) => {
         res.status(500).json({ error: "DB error" });
     }
 })
+
+// Endpoint POST para guardar un juego en la base de datos
+app.post("/api/db/games", async (req, res) => {
+    const game = req.body;
+    if(!game || !game.id) {
+        return res.status(400).json({ error: "Juego inválido" });
+    }
+
+    try {
+        const savedGame = await saveGame(game);
+        res.json(savedGame);
+    } catch (err) {
+        res.status(500).json({ error: "Error al guardar el juego" });
+    }
+    });
 
 // Endpoint GET para buscar juegos en la API de GameBrain
 app.get('/api/games/search', async (req, res) => {

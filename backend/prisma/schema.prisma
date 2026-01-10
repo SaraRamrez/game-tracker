@@ -1,8 +1,7 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// Este es tu archivo de esquema de Prisma.
+// Documentación: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// Consejo: Para acelerar consultas en serverless/edge, mira Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
   provider = "prisma-client-js"
@@ -10,8 +9,18 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
+// Modelo principal que representa un videojuego indexado (por ejemplo desde GameBrain).
+// Campos:
+// - id: clave primaria autoincremental
+// - gamebrainId: id externo único proveniente de la API de origen
+// - name, year, genre, platforms, image, description: metadatos del juego
+// - ratingMean, ratingCount: rating agregado (media y número de votos)
+// - createdAt: fecha de inserción
+// Relaciones:
+// - users: relación 1:N hacia la tabla puente UserGame (qué usuarios tienen vínculo con este juego)
 model Game {
   id          Int      @id @default(autoincrement())
   gamebrainId String   @unique
@@ -28,7 +37,13 @@ model Game {
   users UserGame[]
 }
 
-
+// Usuario de la aplicación.
+// Campos:
+// - id: clave primaria autoincremental
+// - username, email: únicos para identificación
+// - createdAt: fecha de creación
+// Relaciones:
+// - games: relación 1:N hacia la tabla puente UserGame (vínculos usuario-juego)
 model User {
   id        Int      @id @default(autoincrement())
   username  String   @unique
@@ -38,6 +53,18 @@ model User {
   games UserGame[]
 }
 
+// Tabla puente (join table) que modela la relación M:N entre User y Game.
+// Cada fila representa que un usuario tiene relación con un juego y guarda estado adicional.
+// Campos:
+// - userId, gameId: claves foráneas a User y Game
+// - favorite: marca si el juego es favorito del usuario
+// - rating: rating personal del usuario para ese juego
+// - status: estado (p.ej. "playing", "completed", etc.)
+// Relaciones:
+// - user: relación hacia User (fields/references definen las FK)
+// - game: relación hacia Game
+// Restricciones:
+// - @@unique([userId, gameId]) evita duplicados para el mismo usuario+juego
 model UserGame {
   id        Int     @id @default(autoincrement())
   userId    Int
