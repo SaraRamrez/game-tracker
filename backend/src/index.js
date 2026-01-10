@@ -2,6 +2,18 @@ import express from 'express';
 import cors from 'cors';
 import axios from 'axios';
 import dotenv from 'dotenv';
+import { PrismaClient } from '@prisma/client';
+// Driver de Postgres para Node.js; gestiona conexiones y pooling
+import { Pool } from 'pg';
+// Adapter oficial de Prisma para el driver pg; traduce operaciones del ORM a SQL
+import { PrismaPg } from '@prisma/adapter-pg';
+
+// Crea un pool de conexiones a Postgres usando DATABASE_URL (cargado por dotenv)
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// Envuelve el pool en el adapter para que Prisma pueda ejecutar SQL sobre pg
+const adapter = new PrismaPg(pool);
+// Inicializa Prisma Client con el adapter (requisito en Prisma v7)
+const prisma = new PrismaClient({ adapter });
 
 // Cargar las variables de entorno del archivo .env
 dotenv.config();
@@ -14,6 +26,16 @@ app.use(cors());
 
 // Middleware para parsear JSON automáticamente en las peticiones
 app.use(express.json());
+
+// Endpoint GET para traer los juegos guardados en la base de datos
+app.get("/api/db/games", async (req, res) => {
+    try {
+        const games = await prisma.game.findMany()
+        res.json(games)
+    } catch (err) {
+        res.status(500).json({ error: "DB error" });
+    }
+})
 
 // Endpoint GET para buscar juegos en la API de GameBrain
 app.get('/api/games/search', async (req, res) => {
