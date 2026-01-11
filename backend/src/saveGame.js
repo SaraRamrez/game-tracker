@@ -21,13 +21,13 @@ export async function saveGame(game) {
         data: {
             gamebrainId: game.id.toString(),
             name: game.name,
-            year: game.year,
+            year: typeof game.year === 'number' ? game.year : null,
             genre: game.genre,
-            platforms: game.platforms ? JSON.stringify(game.platforms) : null,
+            platforms: Array.isArray(game.platforms) ? JSON.stringify(game.platforms) : null,
             image: game.image || null,
             description: game.description || null,
-            ratingMean: game.rating.mean || null,
-            ratingCount: game.rating.count || null,
+            ratingMean: game?.rating?.mean != null ? Number(game.rating.mean) : null,
+            ratingCount: game?.rating?.count != null ? Number(game.rating.count) : null,
         },
     });
     console.log(`Juego ${game.name} guardado en la base de datos`);

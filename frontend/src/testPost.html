@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Test GameTracker</title>
+</head>
+<body>
+<h1>Test GameTracker Backend</h1>
+
+<button id="btn-get">Traer juegos de la BBDD</button>
+<button id="btn-post">Guardar juego de prueba</button>
+
+<script type="module">
+
+import { getSavedGames, saveGame } from "./api.js";
+const games = await getSavedGames();
+const backendUrl = "http://localhost:5000/api/db/games";
+
+// Paso 1: GET - Traer juegos
+document.getElementById("btn-get").addEventListener("click", async () => {
+    try {
+        const res = await fetch(backendUrl);
+        const data = await res.json();
+        console.log("Juegos en la BBDD:", data);
+        alert(`Juegos en la BBDD: ${data.length}`);
+    } catch (err) {
+        console.error("Error al traer juegos:", err);
+    }
+});
+
+// Paso 1: POST - Guardar juego de prueba
+document.getElementById("btn-post").addEventListener("click", async () => {
+    const testGame = {
+        id: 999999,
+        name: "Juego de prueba",
+        year: 2026,
+        genre: "Test",
+        platforms: ["PC", "Switch"],
+        image: null,
+        description: "Descripción de prueba",
+        rating: { mean: 0.5, count: 1 }
+    };
+
+    try {
+        const res = await fetch(backendUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(testGame)
+        });
+        const saved = await res.json();
+        console.log("Juego guardado:", saved);
+        alert(`Juego guardado con ID: ${saved.id}`);
+    } catch (err) {
+        console.error("Error al guardar el juego:", err);
+    }
+});
+</script>
+</body>
+</html>

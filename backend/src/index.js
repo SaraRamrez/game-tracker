@@ -2,13 +2,10 @@ import express from 'express';
 import cors from 'cors';
 import axios from 'axios';
 import dotenv from 'dotenv';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from './prismaClient.js';
 import { saveGame } from "./saveGame.js";
 
-// Prisma v6 usa la URL del datasource en el schema para conectar
-const prisma = new PrismaClient();
-
-// Cargar las variables de entorno del archivo .env
+// Cargar las variables de entorno del archivo .env lo antes posible
 dotenv.config();
 
 // Crear la aplicación Express
@@ -21,14 +18,16 @@ app.use(cors());
 app.use(express.json());
 
 // Endpoint GET para traer los juegos guardados en la base de datos
-app.get("/api/games", async (req, res) => {
+app.get("/api/db/games", async (req, res) => {
     try {
         const games = await prisma.game.findMany()
         res.json(games)
     } catch (err) {
         res.status(500).json({ error: "DB error" });
     }
-})
+});
+
+
 
 // Endpoint POST para guardar un juego en la base de datos
 app.post("/api/db/games", async (req, res) => {

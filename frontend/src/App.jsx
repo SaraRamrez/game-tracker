@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { searchGames } from "./api";
+import { useState, useEffect } from "react";
+import { searchGames, getSavedGames, saveGame } from "./api.js";
 import './App.css';
 
 function App() {
@@ -15,6 +15,17 @@ function App() {
   const [loading, setLoading] = useState(false);
   // Estado para almacenar mensajes de error
   const [error, setError] = useState("");
+  // Estado para almacenar los juegos guardados
+  const [savedGames, setSavedGames] = useState([]);
+
+  // Cargar los juegos guardados al iniciar la aplicación
+  useEffect(() =>{
+    const fetchSaved = async () => {
+      const games = await getSavedGames();
+      setSavedGames(games);
+    };
+    fetchSaved();
+  }, []);
 
   // Función que se ejecuta cuando el usuario hace clic en "Buscar"
   const handleSearch = async () => {
@@ -33,8 +44,9 @@ function App() {
       setCurrentIndex(0); // Volver al primer juego
     }
   };
+  
 
-  // Función para ir al siguiente juego
+    // Función para ir al siguiente juego
   const nextGame = () => {
     if (results.length > 0) setCurrentIndex((currentIndex + 1) % results.length);
   };
@@ -106,24 +118,53 @@ function App() {
             <h2>{currentGame.name}</h2>
             <p>Año: {currentGame.year || "Desconocido"}</p>
             <p>Género: {currentGame.genre || "Desconocido"}</p>
+
             {/* Mostrar plataformas si existen */}
             {currentGame.platforms && currentGame.platforms.length > 0 && (
               <p>Plataformas: {currentGame.platforms.join(", ")}</p>
             )}
+
             {/* Mostrar rating con estrellas */}
             {currentGame.rating && currentGame.rating.mean != null && (
               <p className="rating">
-                {"★".repeat(Math.round(currentGame.rating.mean * 5))} ({currentGame.rating.count || 0})
+                Rating: {currentGame.rating && currentGame.rating.mean != null 
+                ? "★".repeat(Math.round(currentGame.rating.mean * 5)) + ` (${currentGame.rating.count || 0})`
+                : "Desconocido"}
               </p>
             )}
+
             {/* Mostrar descripción corta (máximo 250 caracteres) */}
             {currentGame.short_description && (
               <p className="description">
-                {currentGame.short_description.length > 250
-                  ? currentGame.short_description.slice(0, 250) + "..."
-                  : currentGame.short_description}
+                {currentGame.short_description
+                  ? currentGame.short_description.length > 250
+                    ? currentGame.short_description.slice(0, 250) + "..."
+                    : currentGame.short_description
+                  : "No disponible"}
               </p>
-            )}
+              )}
+
+            {/* Botón para guardar el juego actual */}
+            <div className="game-actions">
+        <button
+          onClick={async () => {
+            try {
+              const saved = await saveGame(currentGame);
+              if (saved) {
+                alert(`Juego "${currentGame.name}" guardado ✅`);
+              } else {
+                alert(`No se pudo guardar el juego ❌`);
+              }
+            } catch (err) {
+              alert(`Error al guardar: ${err.message}`);
+            }
+          }}
+        >
+          Guardar juego
+        </button>
+
+            </div>
+
             {/* Galería de screenshots */}
             {currentGame.screenshots && currentGame.screenshots.length > 0 && (
               <div className="screenshots-gallery">
@@ -145,7 +186,17 @@ function App() {
         </div>
       ) : (
         /* Si no hay resultados, mostrar este mensaje */
-        <p>No hay resultados</p>
+        <p>No hay resultados</p>      )}
+      {/* Mostrar la lista de juegos guardados */}
+      {savedGames.length > 0 && (
+        <div className="saved-games">
+          <h3>Juegos guardados:</h3>
+          <ul>
+            {savedGames.map(game => (
+              <li key={game.id}>{game.name} ({game.year || "Desconocido"})</li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
